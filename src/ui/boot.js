@@ -27,3 +27,13 @@ else{document.getElementById('bOTF').textContent='OTF exportieren';
 const inspTgl=document.getElementById('inspTgl');
 inspTgl.onclick=()=>{const c=document.body.classList.toggle('insp-closed');inspTgl.setAttribute('aria-expanded',!c);inspTgl.lastElementChild.textContent=c?'▸':'▾';setTimeout(()=>{resize();fit()},0)};
 setTimeout(initStore,0);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+setTimeout(()=>{const fm=document.getElementById('fileMsg');
+  if(localBad){let has=false;try{has=!!localStorage.getItem('glyphwerk.corrupt')}catch(e){}
+    document.getElementById('fCorrupt').hidden=!has;document.getElementById('fRestore').hidden=!prevProj;
+    const m=saveBlocked?'Das gespeicherte Projekt ist beschädigt und ließ sich nicht sichern. Speichern im Browser ist deshalb aus. Sichere neue Arbeit mit „Projekt speichern (.json)“.'
+      :'Das gespeicherte Projekt ist beschädigt und konnte nicht geladen werden. Die Daten sind aufbewahrt und lassen sich hier herunterladen.';
+    if(saveBlocked)setStatus('Speichern im Browser aus');
+    document.getElementById('fBackupAge').textContent=backupNote();openSheet('sheetFile');fm.textContent=tr(m);return}
+  const d=backupAge(),ink=Object.values(S.glyphs).filter(g=>hasInk(g)).length;
+  if(ink>=5&&(d==null||d>=7))toast(tr('Tipp: Sichere dein Projekt ab und zu unter „Datei“ als .json. Safari kann Browserdaten nach 7 Tagen ohne Besuch löschen.'),9000)},0);

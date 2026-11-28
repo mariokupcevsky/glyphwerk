@@ -4,7 +4,7 @@ function btn(act,label,extra=''){return `<button class="solid" data-act="${act}"
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function keySel(ch,side){const g=S.glyphs[ch]||{},cur=g[side+'k']||'';const cs=allChars().filter(c=>c!==ch&&!COMPOSE[c]&&(()=>{const m=gm(c);return m&&!m.empty})());
   return `<select class="sel" data-key="${side}" data-ch="${esc(ch)}" aria-label="${side==='l'?'Links':'Rechts'} gleich wie"><option value="">eigen</option>${cs.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>= ${esc(disp(c))}</option>`).join('')}</select>`}
-let toastUntil=0,toastTxt='';function toast(t){toastTxt=t;toastUntil=Date.now()+3500;renderInsp();setTimeout(renderInsp,3600)}
+let toastUntil=0,toastTxt='';function toast(t,ms=3500){toastTxt=t;toastUntil=Date.now()+ms;renderInsp();setTimeout(renderInsp,ms+100)}
 let hintSeen=false;try{hintSeen=localStorage.getItem('glyphwerk.hint')==='1'}catch(e){}
 let inspTab='g';
 const TABS=[['g','Glyphe'],['s','Abstand'],['k','Kerning'],['p','Absatz']];
@@ -57,7 +57,7 @@ function renderInsp(){
     if(!sel.size&&!selStroke&&!selPart&&!openC&&!editPart&&gk){const sug=[];(gk.k||[]).forEach((st,i)=>{if(sug.length<3&&st.n!=='gen'){const sm=similarStrokes(ch,st);if(sm.length)sug.push(`<span class="note">Strich ${i+1} ≈ ${chs([...new Set(sm.map(x=>x.ch))])}</span>${btn('psug-'+i,'Verknüpfen')}`)}});
       if(sug.length)parts.push(`<div class="blk"><span class="lbl">Gleiche Striche</span>${sug.join('')}</div>`);
       const ids=Object.keys(S.parts||{}).filter(id=>partUsers(id).length&&!(gk.u||[]).some(u=>u.id===id));
-      if(ids.length)parts.push(`<div class="blk"><span class="lbl">Bauteil einsetzen</span><select class="sel" data-pins="1"><option value="">wählen…</option>${ids.map(id=>`<option value="${id}">${esc(S.parts[id].name)} (${chs(partUsers(id))})</option>`).join('')}</select></div>`)}
+      if(ids.length)parts.push(`<div class="blk"><span class="lbl">Bauteil einsetzen</span><select class="sel" data-pins="1"><option value="">wählen…</option>${ids.map(id=>`<option value="${esc(id)}">${esc(S.parts[id].name)} (${chs(partUsers(id))})</option>`).join('')}</select></div>`)}
     if(!sel.size&&!selStroke&&!selPart&&!openC&&!nk&&gk&&gk.c&&gk.c.length){const np=gk.c.reduce((a,c)=>a+c.p.length,0);parts.push(`<div class="blk"><span class="lbl">${gk.c.length} ${gk.c.length===1?'Kontur':'Konturen'} · ${np} Punkte</span>${btn('simp','Vereinfachen')}</div>`)}
     if(openC)parts.push(`<div class="blk">${btn('close','Kontur schließen')}${btn('endopen','Fertig')}</div>`);
     if(clip&&ch&&ch!==' ')parts.push(`<div class="blk">${btn('paste','Einfügen')}</div>`);
