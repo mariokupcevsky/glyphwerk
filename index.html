@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Glyphwerk: Schrift-Editor im Browser, mit Stift und Touch. Export als TTF und OTF.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glyphwerk">
 <title>Glyphwerk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -287,7 +290,8 @@ body.clean .cleanbar{display:flex}
   <div class="row"><button class="primary" id="fNew">Neue Schrift (leer)</button></div>
   <div class="row"><button class="solid" id="fOpen">Projekt öffnen (.json)</button><button class="solid" id="fSave">Projekt speichern (.json)</button></div>
   <div class="row"><button class="solid" id="fDup">Duplizieren</button><button class="solid" id="fExp">Exportieren (TTF/OTF)</button></div>
-  <div class="row"><button class="solid" id="fRestore" hidden>Vorheriges Projekt wiederherstellen</button></div>
+  <div class="row"><button class="solid" id="fRestore" hidden>Vorheriges Projekt wiederherstellen</button><button class="solid" id="fCorrupt" hidden>Beschädigte Daten herunterladen</button></div>
+  <p class="note" id="fBackupAge"></p>
   <p class="note">„Neu“ und „Öffnen“ ersetzen das aktuelle Projekt. Das bisherige wird zuerst zur Sicherheit zurückgelegt und lässt sich hier wiederherstellen. „Duplizieren“ lädt eine Kopie als Datei herunter und du arbeitest als „… Kopie“ weiter. Alles wird laufend im Browser gespeichert.</p>
   <div class="msg" id="fileMsg" role="status"></div>
 </div></div>
@@ -341,7 +345,7 @@ let tool='brush',inv=false,mouseSel=false,selStroke=null,selK=new Set(),selMode=
 try{inv=localStorage.getItem('glyphwerk.inv')==='1'}catch(e){}
 let LANG='de';try{LANG=localStorage.getItem('glyphwerk.lang')||((navigator.language||'de').toLowerCase().startsWith('de')?'de':'en')}catch(e){LANG=(navigator.language||'de').toLowerCase().startsWith('de')?'de':'en'}
 /* ---------- language: UI is written in German; English comes from this table (exact strings) and the patterns below ---------- */
-const I18N={'Tracking':'Tracking','Zeilenabstand':'Leading','Tinte':'Ink','Papier':'Paper','Zufallssymbol':'Random symbol','+ Symbol':'+ Symbol','Nur Kontur':'Outline only','Konturdicke':'Outline thickness','Diagonal verbinden':'Join diagonally','Beim Ändern der Größe strecken':'Stretch when resizing','Datei':'File','Neue Schrift (leer)':'New font (empty)','Projekt öffnen (.json)':'Open project (.json)','Projekt speichern (.json)':'Save project (.json)','Duplizieren':'Duplicate','Exportieren (TTF/OTF)':'Export (TTF/OTF)','Vorheriges Projekt wiederherstellen':'Restore previous project','„Neu“ und „Öffnen“ ersetzen das aktuelle Projekt. Das bisherige wird zuerst zur Sicherheit zurückgelegt und lässt sich hier wiederherstellen. „Duplizieren“ lädt eine Kopie als Datei herunter und du arbeitest als „… Kopie“ weiter. Alles wird laufend im Browser gespeichert.':'“New” and “Open” replace the current project. The old one is set aside first and can be restored here. “Duplicate” downloads a copy as a file and you continue as “… copy”. Everything is autosaved in the browser.','Neue leere Schrift. Die vorherige lässt sich unter „Datei“ wiederherstellen.':'New empty font. The previous one can be restored under “File”.','Vorheriges Projekt wiederhergestellt.':'Previous project restored.','Raster':'Grid','Pixelrundung':'Pixel roundness','Liquid-Brücke':'Liquid bridge','Zellabstand':'Cell gap','Verbinden':'Join','Aus':'Off','Waagr.':'Horiz.','Senkr.':'Vert.','Beides':'Both','Spalten':'Columns','Zeilen':'Rows','Malen':'Paint','Radieren':'Erase','Spiegeln':'Mirror','Leeren':'Clear','Aus Zeichnung':'From drawing','Starter-Alphabet':'Starter alphabet','Fertig':'Done','Maße':'Metrics','Gelten für die ganze Schrift: Hilfslinien, Akzente, Abstände und die Regeln-Buchstaben richten sich danach. Selbst gezeichnete Buchstaben bleiben, wie sie sind.':'These apply to the whole font: guides, accents, spacing and the rules-generated letters follow them. Letters you drew yourself stay as they are.','Standardmaße':'Default metrics','Versalhöhe':'Cap height','Oberlänge':'Ascender','Unterlänge':'Descender','Schulterhöhe (n, h, m)':'Shoulder height (n, h, m)','Überschwinger':'Overshoot','Breite Versalien':'Capital width','Breite Ziffern':'Figure width','Ganze Glyphe löschen':'Delete whole glyph','Glyphe gelöscht. Rückgängig mit ↶.':'Glyph deleted. Undo with ↶.','Beispielformen laden':'Load example shapes','Beispielformen geladen (H T A V O n o ¨ ´).':'Example shapes loaded (H T A V O n o ¨ ´).','Die Beispielformen sind schon da.':'The example shapes are already there.','Feedback':'Feedback','Fehler melden oder Idee senden':'Report a bug or send an idea','Fehler':'Bug','Idee':'Idea','Kurz':'Summary','Beschreibung':'Description','Auf GitHub senden':'Send on GitHub','Text kopieren':'Copy text','Glyphe':'Glyph','Glyphe':'Glyph','Abstand':'Spacing','Absatz':'Paragraph','Mitgesendet werden nur Version, Browser, Bildschirmgröße und Sprache. Keine Schrift und keine Glyphen.':'Only version, browser, screen size and language are sent. No font and no glyphs.','„Auf GitHub senden“ öffnet ein vorausgefülltes Ticket. Dafür brauchst du ein GitHub-Konto. Ohne Konto: „Text kopieren“ und an Mario schicken.':'“Send on GitHub” opens a prefilled ticket. You need a GitHub account for that. Without one: “Copy text” and send it to Mario.','Hier gibt es für die aktuelle Auswahl nichts einzustellen.':'Nothing to adjust for the current selection.','Bitte kurz beschreiben, worum es geht.':'Please add a short summary.','GitHub wurde geöffnet. Dort noch auf „Submit new issue“ tippen.':'GitHub opened. Tap “Submit new issue” there.','Kopiert. Schick den Text an Mario.':'Copied. Send the text to Mario.','OTF exportieren':'Export OTF','Die OTF wird direkt heruntergeladen. Damit Pages, Notizen oder Word auf dem iPad die Schrift nutzen, muss sie installiert werden, zum Beispiel mit einer Schrift-Installations-App aus dem App Store. Auf Mac und Windows reicht ein Doppelklick auf die Datei.':'The OTF downloads directly. To use the font in Pages, Notes or Word on iPad it has to be installed, for example with a font installer app from the App Store. On Mac and Windows, double-click the file.','Details':'Details','Speichern im Browser fehlgeschlagen (Speicher voll?). Bitte „Projekt sichern (.json)“ unter Schrift & Export nutzen.':'Saving in the browser failed (storage full?). Please use “Back up project (.json)” under Font & Export.','Vereinfachen':'Simplify',
+const I18N={'Beschädigte Daten herunterladen':'Download damaged data','Das gespeicherte Projekt ist beschädigt und ließ sich nicht sichern. Speichern im Browser ist deshalb aus. Sichere neue Arbeit mit „Projekt speichern (.json)“.':'The saved project is damaged and could not be kept aside, so saving in the browser is off. Save new work with “Save project (.json)”.','Das gespeicherte Projekt ist beschädigt und konnte nicht geladen werden. Die Daten sind aufbewahrt und lassen sich hier herunterladen.':'The saved project is damaged and could not be loaded. The data has been kept and can be downloaded here.','Speichern im Browser aus':'Saving in the browser is off','Tipp: Sichere dein Projekt ab und zu unter „Datei“ als .json. Safari kann Browserdaten nach 7 Tagen ohne Besuch löschen.':'Tip: now and then, save your project as .json under “File”. Safari can delete website data after 7 days without a visit.','Projekt geladen.':'Project loaded.','Projekt gesichert.':'Project saved.','Tracking':'Tracking','Zeilenabstand':'Leading','Tinte':'Ink','Papier':'Paper','Zufallssymbol':'Random symbol','+ Symbol':'+ Symbol','Nur Kontur':'Outline only','Konturdicke':'Outline thickness','Diagonal verbinden':'Join diagonally','Beim Ändern der Größe strecken':'Stretch when resizing','Datei':'File','Neue Schrift (leer)':'New font (empty)','Projekt öffnen (.json)':'Open project (.json)','Projekt speichern (.json)':'Save project (.json)','Duplizieren':'Duplicate','Exportieren (TTF/OTF)':'Export (TTF/OTF)','Vorheriges Projekt wiederherstellen':'Restore previous project','„Neu“ und „Öffnen“ ersetzen das aktuelle Projekt. Das bisherige wird zuerst zur Sicherheit zurückgelegt und lässt sich hier wiederherstellen. „Duplizieren“ lädt eine Kopie als Datei herunter und du arbeitest als „… Kopie“ weiter. Alles wird laufend im Browser gespeichert.':'“New” and “Open” replace the current project. The old one is set aside first and can be restored here. “Duplicate” downloads a copy as a file and you continue as “… copy”. Everything is autosaved in the browser.','Neue leere Schrift. Die vorherige lässt sich unter „Datei“ wiederherstellen.':'New empty font. The previous one can be restored under “File”.','Vorheriges Projekt wiederhergestellt.':'Previous project restored.','Raster':'Grid','Pixelrundung':'Pixel roundness','Liquid-Brücke':'Liquid bridge','Zellabstand':'Cell gap','Verbinden':'Join','Aus':'Off','Waagr.':'Horiz.','Senkr.':'Vert.','Beides':'Both','Spalten':'Columns','Zeilen':'Rows','Malen':'Paint','Radieren':'Erase','Spiegeln':'Mirror','Leeren':'Clear','Aus Zeichnung':'From drawing','Starter-Alphabet':'Starter alphabet','Fertig':'Done','Maße':'Metrics','Gelten für die ganze Schrift: Hilfslinien, Akzente, Abstände und die Regeln-Buchstaben richten sich danach. Selbst gezeichnete Buchstaben bleiben, wie sie sind.':'These apply to the whole font: guides, accents, spacing and the rules-generated letters follow them. Letters you drew yourself stay as they are.','Standardmaße':'Default metrics','Versalhöhe':'Cap height','Oberlänge':'Ascender','Unterlänge':'Descender','Schulterhöhe (n, h, m)':'Shoulder height (n, h, m)','Überschwinger':'Overshoot','Breite Versalien':'Capital width','Breite Ziffern':'Figure width','Ganze Glyphe löschen':'Delete whole glyph','Glyphe gelöscht. Rückgängig mit ↶.':'Glyph deleted. Undo with ↶.','Beispielformen laden':'Load example shapes','Beispielformen geladen (H T A V O n o ¨ ´).':'Example shapes loaded (H T A V O n o ¨ ´).','Die Beispielformen sind schon da.':'The example shapes are already there.','Feedback':'Feedback','Fehler melden oder Idee senden':'Report a bug or send an idea','Fehler':'Bug','Idee':'Idea','Kurz':'Summary','Beschreibung':'Description','Auf GitHub senden':'Send on GitHub','Text kopieren':'Copy text','Glyphe':'Glyph','Glyphe':'Glyph','Abstand':'Spacing','Absatz':'Paragraph','Mitgesendet werden nur Version, Browser, Bildschirmgröße und Sprache. Keine Schrift und keine Glyphen.':'Only version, browser, screen size and language are sent. No font and no glyphs.','„Auf GitHub senden“ öffnet ein vorausgefülltes Ticket. Dafür brauchst du ein GitHub-Konto. Ohne Konto: „Text kopieren“ und an Mario schicken.':'“Send on GitHub” opens a prefilled ticket. You need a GitHub account for that. Without one: “Copy text” and send it to Mario.','Hier gibt es für die aktuelle Auswahl nichts einzustellen.':'Nothing to adjust for the current selection.','Bitte kurz beschreiben, worum es geht.':'Please add a short summary.','GitHub wurde geöffnet. Dort noch auf „Submit new issue“ tippen.':'GitHub opened. Tap “Submit new issue” there.','Kopiert. Schick den Text an Mario.':'Copied. Send the text to Mario.','OTF exportieren':'Export OTF','Die OTF wird direkt heruntergeladen. Damit Pages, Notizen oder Word auf dem iPad die Schrift nutzen, muss sie installiert werden, zum Beispiel mit einer Schrift-Installations-App aus dem App Store. Auf Mac und Windows reicht ein Doppelklick auf die Datei.':'The OTF downloads directly. To use the font in Pages, Notes or Word on iPad it has to be installed, for example with a font installer app from the App Store. On Mac and Windows, double-click the file.','Details':'Details','Speichern im Browser fehlgeschlagen (Speicher voll?). Bitte „Projekt sichern (.json)“ unter Schrift & Export nutzen.':'Saving in the browser failed (storage full?). Please use “Back up project (.json)” under Font & Export.','Vereinfachen':'Simplify',
 '▭ Rechteck':'▭ Rectangle','Lasso':'Lasso','Auswahl':'Selection','Mit dem Stift ins Leere ziehen wählt aus. Ausgewähltes ziehen verschiebt es.':'Drag with the pen on empty space to select. Drag the selection to move it.',
 '↖ Auswahl':'↖ Select','Punkte, Griffe und Striche anfassen, ohne zu zeichnen':'Grab points, handles and strokes without drawing','Auswahl: Punkte, Griffe, Konturen und Striche antippen und ziehen. Nichts wird gezeichnet.':'Select: tap and drag points, handles, contours and strokes. Nothing gets drawn.','Punkte reduzieren':'Reduce points','Weniger Punkte geht nicht, ohne die Form zu verändern.':'Fewer points are not possible without changing the shape.','Kontur':'contour','Konturen':'contours',
 'Handschrift: Bei einem Buchstaben unter „Varianten“ legt „+ Wechsel-Variante“ e.r1 an (dann e.r2 …). Im Text wechseln sich die Formen automatisch ab, so sieht ee nie gleich aus. „+ Kontext-Variante“ legt H.ctx1 an: Du trägst ein, vor oder nach welchen Buchstaben sie kommt (z. B. H vor a). „+ Ligatur“ macht aus zwei Buchstaben eine Verbindung, die im Text automatisch erscheint.':'Handwriting: on a letter, under “Variants”, “+ Alternating variant” creates e.r1 (then e.r2 …). In text the forms alternate automatically, so ee never looks the same. “+ Context variant” creates H.ctx1: enter before or after which letters it appears (e.g. H before a). “+ Ligature” turns two letters into one connected glyph that appears automatically in text.',
@@ -1507,7 +1511,7 @@ function redo(){const s=redoS.pop();if(!s)return;if(s.m){undoS.push(metaSnap());
 function updButtons(){document.getElementById('bUndo').disabled=!undoS.length;document.getElementById('bRedo').disabled=!redoS.length}
 
 /* ---------- change tracking & storage ---------- */
-let dirty=new Set(),saveT=null,db=null,uid=null,saving=false;
+let dirty=new Set(),saveT=null,db=null,uid=null,saving=false,saveBlocked=false;
 function changed(ch){if(ch){const g=S.glyphs[ch];if(g)g.v=(g.v||0)+1;dirty.add('g:'+ch)}else{dirty.add('meta');if(document.activeElement!==ed)syncEd()}
   if(S.example&&ch){S.example=false;dirty.add('meta')}
   S.t=Date.now();GC=null;relayout();draw();renderInsp();schedule()}
@@ -1516,7 +1520,7 @@ const gid=ch=>'g_'+ch.codePointAt(0).toString(16).padStart(4,'0');
 function serial(){const g={};for(const [k,v] of Object.entries(S.glyphs))g[k]={...(v.px?{px:v.px}:{}),c:v.c,k:v.k||[],l:v.l||0,r:v.r||0,...(v.u&&v.u.length?{u:v.u.map(({id,dx,dy})=>({id,dx,dy}))}:{}),...(v.lk?{lk:v.lk}:{}),...(v.rk?{rk:v.rk}:{})};
   return {px:S.px||null,mx:S.mx||{},gen:S.gen||null,name:S.name,spacing:S.spacing,strength:S.strength,kern:S.kern,gkern:S.gkern||{},groups:S.groups||{},parts:S.parts||{},text:S.text,example:!!S.example,t:S.t,names:S.names||{},fea:S.fea||'',feaAuto:S.feaAuto!==false,ps:S.ps||[],fmt:S.fmt||{},mono:S.mono||0,spaceW:S.spaceW||0,sets:S.sets||[],csets:S.csets||[],ctx:S.ctx||{},glyphs:g}}
 async function flush(){
-  let okLocal=true;try{localStorage.setItem(LOCAL_KEY,JSON.stringify(serial()))}catch(e){okLocal=false}
+  let okLocal=!saveBlocked;if(okLocal)try{localStorage.setItem(LOCAL_KEY,JSON.stringify(serial()))}catch(e){okLocal=false}
   if(!okLocal){setStatus('Speichern im Browser fehlgeschlagen (Speicher voll?). Bitte „Projekt sichern (.json)“ unter Schrift & Export nutzen.');if(!db){dirty.clear();return}}
   else if(!db){setStatus('Auf diesem Gerät gespeichert');dirty.clear();return}
   if(saving){schedule();return}saving=true;const keys=[...dirty];dirty.clear();
@@ -1526,10 +1530,35 @@ async function flush(){
     setStatus('In deinem Konto gespeichert')}
   catch(e){for(const k of keys)dirty.add(k);setStatus('Speichern fehlgeschlagen, nur lokal');}
   saving=false}
+function flushNow(){if(dirty.size){clearTimeout(saveT);flush()}}
+addEventListener('pagehide',flushNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
 function setStatus(t){document.getElementById('status').textContent=t}
-function fromSerial(o){const g={};for(const [k,v] of Object.entries(o.glyphs||{}))g[k]={px:v.px||null,c:v.c||[],k:v.k||[],u:v.u||[],l:v.l||0,r:v.r||0,lk:v.lk||'',rk:v.rk||'',v:1};
-  return {px:o.px||null,mx:o.mx||{},gen:o.gen||null,name:o.name||'Meine Schrift',spacing:+o.spacing||60,strength:o.strength??50,kern:o.kern||{},gkern:o.gkern||{},groups:o.groups||{},parts:o.parts||{},glyphs:g,text:o.text||'HOT AVO nono',example:!!o.example,t:o.t||0,names:o.names||{},fea:o.fea||'',feaAuto:o.feaAuto!==false,ps:o.ps||[],fmt:o.fmt||{},mono:+o.mono||0,spaceW:+o.spaceW||0,sets:o.sets||[],csets:o.csets||[],ctx:o.ctx||{}}}
-function loadLocal(){try{const s=localStorage.getItem(LOCAL_KEY);if(s)return fromSerial(JSON.parse(s))}catch(e){}return null}
+/* Project files and stored data are untrusted: coerce every field to the type the app expects, so a damaged
+   or hostile project can neither break the editor nor put markup into the inspector. */
+const toNum=(x,d=0)=>{const n=+x;return typeof x!=='object'&&Number.isFinite(n)?n:d},toStr=(x,d='')=>typeof x==='string'?x:d,
+  toObj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},toArr=x=>Array.isArray(x)?x:[],
+  numMap=x=>Object.fromEntries(Object.entries(toObj(x)).filter(([,v])=>v!=null).map(([k,v])=>[k,toNum(v)])),
+  objMap=(x,f)=>Object.fromEntries(Object.entries(toObj(x)).filter(([,v])=>v&&typeof v==='object').map(([k,v])=>[k,f(v)]));
+const cPt=q=>Array.isArray(q)?[toNum(q[0]),toNum(q[1])]:null;   // Bézier handle [x,y] or none
+const cContours=x=>toArr(x).filter(c=>c&&Array.isArray(c.p)).map(c=>({...c,z:!!c.z,p:c.p.filter(q=>q&&typeof q==='object').map(q=>({...q,x:toNum(q.x),y:toNum(q.y),s:!!q.s,i:cPt(q.i),o:cPt(q.o)}))}));
+const cStrokes=x=>toArr(x).filter(st=>st&&Array.isArray(st.p)).map(st=>({...st,n:toStr(st.n,'pointed'),p:st.p.map(v=>toNum(v)),s:toNum(st.s,20),...('o' in st?{o:toNum(st.o)}:{}),...('q' in st?{q:toNum(st.q)}:{})}));
+function fromSerial(o){
+  if(!o||typeof o!=='object'||!o.glyphs||typeof o.glyphs!=='object'||Array.isArray(o.glyphs))throw new Error('keine Glyphwerk-Datei');
+  const g={};for(const [k,v] of Object.entries(o.glyphs))if(v&&typeof v==='object')g[k]={px:v.px&&typeof v.px==='object'?v.px:null,c:cContours(v.c),k:cStrokes(v.k),
+    u:toArr(v.u).filter(u=>u&&typeof u.id==='string').map(u=>({...u,dx:toNum(u.dx),dy:toNum(u.dy)})),l:toNum(v.l),r:toNum(v.r),lk:toStr(v.lk),rk:toStr(v.rk),v:1};
+  return {px:o.px&&typeof o.px==='object'?o.px:null,mx:numMap(o.mx),gen:o.gen&&typeof o.gen==='object'?{...o.gen}:null,name:toStr(o.name)||'Meine Schrift',
+    spacing:toNum(o.spacing)||60,strength:toNum(o.strength,50),kern:numMap(o.kern),gkern:numMap(o.gkern),groups:objMap(o.groups,v=>({...(v.l!=null?{l:toStr(v.l)}:{}),...(v.r!=null?{r:toStr(v.r)}:{})})),
+    parts:objMap(o.parts,v=>({...v,name:toStr(v.name),c:cContours(v.c),k:cStrokes(v.k)})),glyphs:g,text:toStr(o.text)||'HOT AVO nono',example:!!o.example,t:toNum(o.t),
+    names:Object.fromEntries(Object.entries(toObj(o.names)).filter(([,v])=>typeof v==='string')),fea:toStr(o.fea),feaAuto:o.feaAuto!==false,
+    ps:toArr(o.ps).map(p=>{p=toObj(p);return {...p,...('k' in p?{k:toNum(p.k,1)}:{}),...('tr' in p?{tr:toNum(p.tr)}:{}),...('al' in p?{al:toStr(p.al,'l')}:{})}}),
+    fmt:(f=>({...f,...('w' in f?{w:toNum(f.w,9000)}:{}),...('lh' in f?{lh:toNum(f.lh,1.3)}:{})}))(toObj(o.fmt)),mono:toNum(o.mono),spaceW:toNum(o.spaceW),
+    sets:toArr(o.sets).filter(x=>typeof x==='string'),csets:toArr(o.csets).filter(x=>x&&typeof x==='object').map(x=>({n:toStr(x.n),c:toStr(x.c),on:x.on!==false})),
+    ctx:objMap(o.ctx,v=>({...(v.n!=null?{n:toStr(v.n)}:{}),...(v.p!=null?{p:toStr(v.p)}:{})}))}}
+/* A stored project that does not load is kept under glyphwerk.corrupt before anything can overwrite it.
+   If even that copy fails, local saving stays off so the damaged data is not replaced. */
+let localBad=false;
+function loadLocal(){let s=null;try{s=localStorage.getItem(LOCAL_KEY)}catch(e){return null}if(!s)return null;
+  try{return fromSerial(JSON.parse(s))}catch(e){localBad=true;try{localStorage.setItem('glyphwerk.corrupt',s)}catch(e2){saveBlocked=true}return null}}
 async function initStore(){
   if(!window.claude||!window.claude.use){setStatus(S.example?'Beispiel, nur auf diesem Gerät':'Auf diesem Gerät gespeichert');return}
   try{const [u,d]=await Promise.all([claude.use('user'),claude.use('db')]);
@@ -1537,9 +1566,10 @@ async function initStore(){
     const id=await u.id();if(!id){setStatus('Nur auf diesem Gerät');return}
     const snapq=await d.collection(`data/users/${id}`).get();db=d;uid=id;
     let meta=null;const gl={};
-    for(const doc of snapq.docs){const v=doc.data();if(!v)continue;if(doc.id==='meta')meta=v;else if(v.ch)gl[v.ch]={c:JSON.parse(v.c||'[]'),k:JSON.parse(v.k||'[]'),u:JSON.parse(v.u||'[]'),l:v.l||0,r:v.r||0,lk:v.lk||'',rk:v.rk||'',v:1}}
+    const J=(x,d)=>{try{return JSON.parse(x)}catch(e){return d}};
+    for(const doc of snapq.docs){const v=doc.data();if(!v)continue;if(doc.id==='meta')meta=v;else if(v.ch)gl[v.ch]={c:J(v.c||'[]',[]),k:J(v.k||'[]',[]),u:J(v.u||'[]',[]),l:v.l,r:v.r,lk:v.lk,rk:v.rk}}
     if(meta&&(meta.t||0)>=(S.t||0)){
-      S={name:meta.name||'Meine Schrift',spacing:meta.spacing||60,strength:meta.strength??50,kern:JSON.parse(meta.kern||'{}'),gkern:JSON.parse(meta.gkern||'{}'),groups:JSON.parse(meta.groups||'{}'),parts:JSON.parse(meta.parts||'{}'),glyphs:gl,text:meta.text||'HOT AVO nono',example:!!meta.example,t:meta.t||0,names:JSON.parse(meta.names||'{}'),fea:meta.fea||'',feaAuto:meta.feaAuto!==false,ps:JSON.parse(meta.ps||'[]'),fmt:JSON.parse(meta.fmt||'{}'),mono:+meta.mono||0,spaceW:+meta.spaceW||0,sets:JSON.parse(meta.sets||'[]'),csets:JSON.parse(meta.csets||'[]'),ctx:JSON.parse(meta.ctx||'{}')};
+      S=fromSerial({...meta,glyphs:gl,...Object.fromEntries(['kern','gkern','groups','parts','names','ps','fmt','sets','csets','ctx'].map(k=>[k,J(meta[k]||'null',null)]))});
       MC.clear();active=Math.min(active,[...S.text].length-1);syncUI();relayout();fit();renderInsp();setStatus('In deinem Konto gespeichert')}
     else if(!S.example){dirty.add('meta');for(const ch of Object.keys(S.glyphs))dirty.add('g:'+ch);flush()}
     else setStatus('Beispiel, wird beim ersten Strich gespeichert')}
@@ -1683,7 +1713,7 @@ function btn(act,label,extra=''){return `<button class="solid" data-act="${act}"
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function keySel(ch,side){const g=S.glyphs[ch]||{},cur=g[side+'k']||'';const cs=allChars().filter(c=>c!==ch&&!COMPOSE[c]&&(()=>{const m=gm(c);return m&&!m.empty})());
   return `<select class="sel" data-key="${side}" data-ch="${esc(ch)}" aria-label="${side==='l'?'Links':'Rechts'} gleich wie"><option value="">eigen</option>${cs.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>= ${esc(disp(c))}</option>`).join('')}</select>`}
-let toastUntil=0,toastTxt='';function toast(t){toastTxt=t;toastUntil=Date.now()+3500;renderInsp();setTimeout(renderInsp,3600)}
+let toastUntil=0,toastTxt='';function toast(t,ms=3500){toastTxt=t;toastUntil=Date.now()+ms;renderInsp();setTimeout(renderInsp,ms+100)}
 let hintSeen=false;try{hintSeen=localStorage.getItem('glyphwerk.hint')==='1'}catch(e){}
 let inspTab='g';
 const TABS=[['g','Glyphe'],['s','Abstand'],['k','Kerning'],['p','Absatz']];
@@ -1736,7 +1766,7 @@ function renderInsp(){
     if(!sel.size&&!selStroke&&!selPart&&!openC&&!editPart&&gk){const sug=[];(gk.k||[]).forEach((st,i)=>{if(sug.length<3&&st.n!=='gen'){const sm=similarStrokes(ch,st);if(sm.length)sug.push(`<span class="note">Strich ${i+1} ≈ ${chs([...new Set(sm.map(x=>x.ch))])}</span>${btn('psug-'+i,'Verknüpfen')}`)}});
       if(sug.length)parts.push(`<div class="blk"><span class="lbl">Gleiche Striche</span>${sug.join('')}</div>`);
       const ids=Object.keys(S.parts||{}).filter(id=>partUsers(id).length&&!(gk.u||[]).some(u=>u.id===id));
-      if(ids.length)parts.push(`<div class="blk"><span class="lbl">Bauteil einsetzen</span><select class="sel" data-pins="1"><option value="">wählen…</option>${ids.map(id=>`<option value="${id}">${esc(S.parts[id].name)} (${chs(partUsers(id))})</option>`).join('')}</select></div>`)}
+      if(ids.length)parts.push(`<div class="blk"><span class="lbl">Bauteil einsetzen</span><select class="sel" data-pins="1"><option value="">wählen…</option>${ids.map(id=>`<option value="${esc(id)}">${esc(S.parts[id].name)} (${chs(partUsers(id))})</option>`).join('')}</select></div>`)}
     if(!sel.size&&!selStroke&&!selPart&&!openC&&!nk&&gk&&gk.c&&gk.c.length){const np=gk.c.reduce((a,c)=>a+c.p.length,0);parts.push(`<div class="blk"><span class="lbl">${gk.c.length} ${gk.c.length===1?'Kontur':'Konturen'} · ${np} Punkte</span>${btn('simp','Vereinfachen')}</div>`)}
     if(openC)parts.push(`<div class="blk">${btn('close','Kontur schließen')}${btn('endopen','Fertig')}</div>`);
     if(clip&&ch&&ch!==' ')parts.push(`<div class="blk">${btn('paste','Einfügen')}</div>`);
@@ -2118,22 +2148,33 @@ document.getElementById('bOTF').onclick=async()=>{
     const z=zipStore([{name:base+'.otf',data:r.buf}]);
     if(await saveFile(base+'-otf.zip',new Blob([z],{type:'application/zip'})))msg(`${base}-otf.zip gespeichert: ${r.glyphs} Zeichen, ${r.pairs} Kerning-Paare. In Dateien antippen zum Entpacken.`)}
   catch(e){msg('Export fehlgeschlagen: '+e.message)}};
-document.getElementById('bBackup').onclick=async()=>{if(await saveFile(psName(S.name)+'.glyphwerk.json',JSON.stringify(serial())))msg('Projekt gesichert.')};
+/* Safari may delete browser storage of sites not visited for 7 days, so remember when the project was last saved as a file. */
+const backedUp=()=>{try{localStorage.setItem('glyphwerk.backupT',String(Date.now()))}catch(e){}};
+function backupAge(){let t=0;try{t=+localStorage.getItem('glyphwerk.backupT')||0}catch(e){}return t?Math.floor((Date.now()-t)/864e5):null}
+function backupNote(){const d=backupAge(),en=LANG==='en';
+  return d==null?(en?'Never saved as a file yet.':'Noch nie als Datei gesichert.'):d<1?(en?'Last saved as a file today.':'Zuletzt heute als Datei gesichert.'):(en?`Last saved as a file ${d} ${d===1?'day':'days'} ago.`:`Zuletzt vor ${d} ${d===1?'Tag':'Tagen'} als Datei gesichert.`)}
+document.getElementById('bBackup').onclick=async()=>{if(await saveFile(psName(S.name)+'.glyphwerk.json',JSON.stringify(serial()))){backedUp();msg('Projekt gesichert.')}};
 const fileIn=document.getElementById('fileIn');
 document.getElementById('bLoad').onclick=()=>fileIn.click();
 let prevProj=null;
-function stashPrev(){try{prevProj=JSON.stringify(serial())}catch(e){prevProj=null}try{if(prevProj)localStorage.setItem('glyphwerk.prev',prevProj)}catch(e){}document.getElementById('fRestore').hidden=!prevProj}
+function stashPrev(j){prevProj=j;try{localStorage.setItem('glyphwerk.prev',j)}catch(e){}document.getElementById('fRestore').hidden=!prevProj}
 try{prevProj=localStorage.getItem('glyphwerk.prev')}catch(e){}
-function applyProject(o,m){stashPrev();S=fromSerial(o);S.t=Date.now();MC.clear();active=0;caret=0;sel.clear();selStroke=null;openC=null;undoS.length=0;redoS.length=0;syncUI();
+/* Load a project without risking the open one: check the new project lays out and draws first,
+   and keep the current project untouched (and saved) if it does not. */
+function applyProject(o,m){const next=fromSerial(o),old=S,oldJ=JSON.stringify(serial()),v={active,caret};
+  S=next;MC.clear();ACC=null;active=0;caret=0;
+  try{relayout();draw();renderInsp()}catch(e){S=old;MC.clear();ACC=null;active=v.active;caret=v.caret;relayout();draw();renderInsp();throw e}
+  stashPrev(oldJ);S.t=Date.now();sel.clear();selStroke=null;openC=null;undoS.length=0;redoS.length=0;syncUI();
   dirty.add('meta');for(const ch of new Set([...allChars(),...Object.keys(S.glyphs)]))dirty.add('g:'+ch);
   relayout();fit();renderInsp();schedule();changed(null);msg(m);document.getElementById('fileMsg').textContent=tr(m)}
-fileIn.onchange=async()=>{const f=fileIn.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.glyphs)throw new Error('keine Glyphwerk-Datei');applyProject(o,'Projekt geladen.')}catch(e){msg('Laden fehlgeschlagen: '+e.message)}fileIn.value=''};
-document.getElementById('bFile').onclick=()=>{document.getElementById('fileMsg').textContent='';document.getElementById('fRestore').hidden=!prevProj;openSheet('sheetFile')};
+fileIn.onchange=async()=>{const f=fileIn.files[0];if(!f)return;try{applyProject(JSON.parse(await f.text()),'Projekt geladen.')}catch(e){msg('Laden fehlgeschlagen: '+e.message)}fileIn.value=''};
+document.getElementById('bFile').onclick=()=>{document.getElementById('fileMsg').textContent='';document.getElementById('fBackupAge').textContent=backupNote();document.getElementById('fRestore').hidden=!prevProj;openSheet('sheetFile')};
 document.getElementById('fNew').onclick=e=>confirm2(e.currentTarget,()=>applyProject(JSON.parse(JSON.stringify(freshProject())),'Neue leere Schrift. Die vorherige lässt sich unter „Datei“ wiederherstellen.'));
 document.getElementById('fOpen').onclick=()=>fileIn.click();
 document.getElementById('fSave').onclick=()=>document.getElementById('bBackup').click();
 document.getElementById('fExp').onclick=()=>{document.getElementById('sheetFile').hidden=true;document.getElementById('bExp').click()};
-document.getElementById('fDup').onclick=async()=>{const base=psName(S.name);if(await saveFile(base+'.glyphwerk.json',JSON.stringify(serial()))){S.name=(S.name||'Meine Schrift')+' Kopie';syncUI();changed(null);const m='Original gesichert, du arbeitest jetzt an „'+S.name+'“.';msg(m);document.getElementById('fileMsg').textContent=m}};
+document.getElementById('fDup').onclick=async()=>{const base=psName(S.name);if(await saveFile(base+'.glyphwerk.json',JSON.stringify(serial()))){backedUp();S.name=(S.name||'Meine Schrift')+' Kopie';syncUI();changed(null);const m='Original gesichert, du arbeitest jetzt an „'+S.name+'“.';msg(m);document.getElementById('fileMsg').textContent=m}};
+document.getElementById('fCorrupt').onclick=async()=>{let raw=null;try{raw=localStorage.getItem('glyphwerk.corrupt')}catch(e){}if(raw)await saveFile('glyphwerk-beschaedigt.json',raw)};
 document.getElementById('fRestore').onclick=()=>{if(!prevProj)return;const o=JSON.parse(prevProj);applyProject(o,'Vorheriges Projekt wiederhergestellt.')};
 function confirm2(b,fn){if(b.dataset.armed){delete b.dataset.armed;b.textContent=b.dataset.t;fn();return}b.dataset.t=b.textContent;b.dataset.armed=1;b.textContent='Wirklich? Nochmal tippen';setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;b.textContent=b.dataset.t}},3000)}
 document.getElementById('bKernReset').onclick=e=>confirm2(e.currentTarget,()=>{pushUndoMeta();S.kern={};S.gkern={};changed(null);msg('Eigenes Kerning gelöscht (Paare und Gruppen). Rückgängig mit ↶.')});
@@ -2194,6 +2235,16 @@ else{document.getElementById('bOTF').textContent='OTF exportieren';
 const inspTgl=document.getElementById('inspTgl');
 inspTgl.onclick=()=>{const c=document.body.classList.toggle('insp-closed');inspTgl.setAttribute('aria-expanded',!c);inspTgl.lastElementChild.textContent=c?'▸':'▾';setTimeout(()=>{resize();fit()},0)};
 setTimeout(initStore,0);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+setTimeout(()=>{const fm=document.getElementById('fileMsg');
+  if(localBad){let has=false;try{has=!!localStorage.getItem('glyphwerk.corrupt')}catch(e){}
+    document.getElementById('fCorrupt').hidden=!has;document.getElementById('fRestore').hidden=!prevProj;
+    const m=saveBlocked?'Das gespeicherte Projekt ist beschädigt und ließ sich nicht sichern. Speichern im Browser ist deshalb aus. Sichere neue Arbeit mit „Projekt speichern (.json)“.'
+      :'Das gespeicherte Projekt ist beschädigt und konnte nicht geladen werden. Die Daten sind aufbewahrt und lassen sich hier herunterladen.';
+    if(saveBlocked)setStatus('Speichern im Browser aus');
+    document.getElementById('fBackupAge').textContent=backupNote();openSheet('sheetFile');fm.textContent=tr(m);return}
+  const d=backupAge(),ink=Object.values(S.glyphs).filter(g=>hasInk(g)).length;
+  if(ink>=5&&(d==null||d>=7))toast(tr('Tipp: Sichere dein Projekt ab und zu unter „Datei“ als .json. Safari kann Browserdaten nach 7 Tagen ohne Besuch löschen.'),9000)},0);
 </script>
 </body>
 </html>
