@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb to build and test glyphwerk (see README and .github/workflows/test.yml).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Keep in sync with the Playwright version in .github/workflows/test.yml.
+PLAYWRIGHT_VERSION=1.63.0
+
+step() { echo "==> $*"; SECONDS=0; }
+done_step() { echo "    done in ${SECONDS}s"; }
+
+step "npm ci"
+npm ci --no-audit --no-fund
+done_step
+
+step "playwright@$PLAYWRIGHT_VERSION (not in package.json; installed like CI)"
+npm i --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+done_step
+
+step "Chromium for Playwright"
+# A warm snapshot already has the browser and its system libraries; skip apt-get then.
+if npx playwright install --dry-run chromium | grep -E '^ *Install location:' | awk '{print $3}' | xargs -r ls -d >/dev/null 2>&1; then
+  npx playwright install chromium
+else
+  npx playwright install --with-deps chromium
+fi
+done_step
