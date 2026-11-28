@@ -88,7 +88,7 @@ function renderInsp(){
   const hint=document.getElementById('hint');
   if(Date.now()<toastUntil){hint.textContent=toastTxt;return}
   hint.textContent=tool==='kern'?(kLevel==='s'?'Ebene 1 Abstand: seitlich ziehen ändert den linken Abstand des Buchstabens, überall.':kLevel==='g'?'Ebene 2 Gruppe: seitlich ziehen gilt für alle Paare aus diesen zwei Gruppen.':'Ebene 3 Paar: seitlich ziehen gilt nur für genau dieses Paar.'):tool==='select'?'Auswahl: Punkte, Griffe, Konturen und Striche antippen und ziehen. Nichts wird gezeichnet.':tool==='pen'?'Tippen setzt Ecken, ziehen setzt Kurvenpunkte. Ersten Punkt antippen schließt die Kontur. Auf eine Linie tippen fügt einen Punkt ein. Griffe (kleine Kreise) ziehen formt die Rundung, „Kurve“ gibt einer Ecke Griffe.':
-    document.activeElement===ed?'Tippen schreibt an der Cursor-Stelle, Return beginnt einen neuen Absatz. Der Stift zeichnet weiter.':(hintSeen?'':'Stift zeichnet. Finger: antippen wählt, doppelt tippen öffnet die Tastatur. Ziehen verschiebt, zwei Finger zoomen.');
+    document.activeElement===ed?'Tippen schreibt an der Cursor-Stelle, Return beginnt einen neuen Absatz. Der Stift zeichnet weiter.':(hintSeen?'':penSeen?'Stift zeichnet. Finger: antippen wählt, doppelt tippen öffnet die Tastatur. Ziehen verschiebt, zwei Finger zoomen.':'Zeichne mit Finger oder Stift. Antippen wählt einen Buchstaben, doppelt tippen öffnet die Tastatur, zwei Finger verschieben und zoomen.');
 }
 let clip=null;
 for(const evn of ['pointerdown','mousedown'])insp.addEventListener(evn,e=>{if(document.activeElement===ed&&e.target.closest('button'))e.preventDefault()});

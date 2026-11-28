@@ -1,14 +1,28 @@
 /* ---------- pointer handling ---------- */
-const ptrs=new Map();let penSeen=false,drag=null,pinch=null;
+/* Finger and Pencil: until a Pencil has touched the canvas (remembered across visits), a finger draws, so the
+   app works without one. Once a Pencil is seen, only the Pencil draws and a finger selects, pans and zooms.
+   While the Pencil draws, other touches are a resting hand and are ignored. A touch held when the Pencil
+   lands was the hand too: what it did (switching letters, panning, moving points) is taken back. */
+const ptrs=new Map();let penSeen=false,drag=null,pinch=null,touchSnap=null;try{penSeen=localStorage.getItem('glyphwerk.pen')==='1'}catch(e){}
 let tapS=null,lastTap=null;
+const penDrawing=()=>drag&&ptrs.get(drag.id)?.type==='pen';
+function undoPalm(){const t=touchSnap;touchSnap=null;endDrag(true);if(!t)return;
+  while(undoS.length>t.u){const s=undoS.pop();if(s.m)restoreMeta(s);else if(s.multi)s.multi.forEach(restore);else restore(s)}
+  redoS.splice(0,redoS.length,...t.r);
+  if(active!==t.active)activate(t.active);caret=t.caret;syncEdSel();Object.assign(view,t.v);updButtons();draw()}
 cv.addEventListener('pointerdown',e=>{if(!hintSeen){hintSeen=true;try{localStorage.setItem('glyphwerk.hint','1')}catch(_){}setTimeout(renderInsp,1500)}
   
-  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}tapS={t:performance.now(),x:e.offsetX,y:e.offsetY,type:e.pointerType,id:e.pointerId};if(e.pointerType==='pen')penSeen=true;
+  e.preventDefault();
+  if(e.pointerType==='touch'&&penDrawing())return;
+  if(e.pointerType==='pen'){if(pinch||(drag&&ptrs.get(drag.id)?.type==='touch')){for(const [id,q] of ptrs)if(q.type==='touch')ptrs.delete(id);pinch=null;undoPalm()}
+    if(!penSeen){penSeen=true;try{localStorage.setItem('glyphwerk.pen','1')}catch(_){}toast(tr('Stift erkannt: Ab jetzt zeichnet nur der Stift. Finger wählen, verschieben und zoomen.'),6000)}}
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}tapS={t:performance.now(),x:e.offsetX,y:e.offsetY,type:e.pointerType,id:e.pointerId};
+  if(e.pointerType==='touch'&&!drag)touchSnap={active,caret,v:{...view},u:undoS.length,r:[...redoS]};
   ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY,type:e.pointerType});
   const touches=[...ptrs.values()].filter(p=>p.type==='touch');
-  if(touches.length>=2){endDrag(true);const [a,b]=touches;pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,v:{...view}};return}
+  if(touches.length>=2){if(drag&&drag.kind==='brush'){undoS.pop();updButtons()}endDrag(true);const [a,b]=touches;pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,v:{...view}};return}
   hitR=e.pointerType==='pen'?14:22;
-  down(e.offsetX,e.offsetY,e.pointerId,e,e.pointerType==='touch'||(e.pointerType==='mouse'&&mouseSel))});
+  down(e.offsetX,e.offsetY,e.pointerId,e,(e.pointerType==='touch'&&penSeen)||(e.pointerType==='mouse'&&mouseSel))});
 cv.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);if(!p)return;p.x=e.offsetX;p.y=e.offsetY;
   if(pinch){const t=[...ptrs.values()].filter(q=>q.type==='touch');if(t.length>=2){const [a,b]=t;const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
@@ -16,9 +30,11 @@ cv.addEventListener('pointermove',e=>{
       view.s=s;view.ox=mx-wxm*s;view.oy=my-wym*s;draw()}return}
   if(drag&&drag.id===e.pointerId)move(e.offsetX,e.offsetY,e)});
 function lift(e){
-  if(tapS&&tapS.id===e.pointerId&&e.type==='pointerup'&&tapS.type!=='pen'&&Math.hypot(e.offsetX-tapS.x,e.offsetY-tapS.y)<12&&performance.now()-tapS.t<350){const now=performance.now();
+  const tap=tapS&&tapS.id===e.pointerId&&e.type==='pointerup'&&tapS.type!=='pen'&&Math.hypot(e.offsetX-tapS.x,e.offsetY-tapS.y)<12&&performance.now()-tapS.t<350;
+  if(tap&&tapS.type==='touch'&&drag&&drag.id===e.pointerId&&drag.kind==='brush'){endDrag(true);undoS.pop();const u=undoS.length;down(tapS.x,tapS.y,e.pointerId,e,true);if(drag&&drag.kind!=='pan')endDrag(true);drag=null;undoS.length=u;updButtons()}
+  if(tap){const now=performance.now();
     if(lastTap&&now-lastTap.t<450&&Math.hypot(e.offsetX-lastTap.x,e.offsetY-lastTap.y)<40){lastTap=null;focusEd()}else lastTap={t:now,x:e.offsetX,y:e.offsetY}}
-  ptrs.delete(e.pointerId);if(pinch){if([...ptrs.values()].filter(q=>q.type==='touch').length<2)pinch=null;return}if(drag&&drag.id===e.pointerId)endDrag(false)}
+  ptrs.delete(e.pointerId);if(!drag||drag.id===e.pointerId)touchSnap=null;if(pinch){if([...ptrs.values()].filter(q=>q.type==='touch').length<2)pinch=null;return}if(drag&&drag.id===e.pointerId)endDrag(false)}
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 cv.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){const f=Math.exp(-e.deltaY*.01);const s=Math.max(.03,Math.min(4,view.s*f));
   view.ox=e.offsetX-(e.offsetX-view.ox)*s/view.s;view.oy=e.offsetY-(e.offsetY-view.oy)*s/view.s;view.s=s}else{view.ox-=e.deltaX;view.oy-=e.deltaY}draw()},{passive:false});

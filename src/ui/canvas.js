@@ -17,6 +17,8 @@ function fit(){const l=layout();const [pl,pr]=sidePads(),bp=botPad(),top=l.top+1
   const bw=l.lines.some(n=>n.x0>1)?w:l.width;const s=Math.min((CW-pl-pr)/Math.max(bw,800),(CH-bp)/(top-bot),(CH-bp)/(ASC-DESC+260));view.s=s;
   view.ox=pl+Math.max(0,(CW-pl-pr-bw*s)/2);view.oy=(CH-bp+70)/2+(top+bot)/2*s;
   if((top-bot)*s>CH-bp)view.oy=70+top*s;draw()}
+/* An empty project opens at writing size on its first letter; one with drawings opens showing all the text. */
+function startView(){Object.values(S.glyphs).some(g=>hasInk(g))?fit():focusActive()}
 function focusActive(){const it=curItem();if(!it||it.x0==null)return fit();const bp=botPad(),s=(CH-bp)/((ASC-DESC+260)*it.k);view.s=s;view.ox=CW/2-(it.x0+it.w/2)*s;view.oy=(CH-bp+70)/2+(it.by+(ASC+DESC)/2*it.k)*s;draw()}
 function fillGlyph(cs,ox,color){const s=view.s*A.k;ctx.save();ctx.setTransform(dpr*s,0,0,-dpr*s,dpr*sx(ox),dpr*sy(0));ctx.fillStyle=color;ctx.fill(pathOf(cs),'nonzero');ctx.restore()}
 function strokeGlyph(cs,ox,color,w){const s=view.s*A.k;ctx.save();ctx.setTransform(dpr*s,0,0,-dpr*s,dpr*sx(ox),dpr*sy(0));ctx.strokeStyle=color;ctx.lineWidth=w/s;ctx.stroke(pathOf(cs));ctx.restore()}

@@ -1,7 +1,7 @@
 /* ---------- boot ---------- */
 S=loadLocal()||freshProject();if(S.example){S.glyphs={};S.example=false}caret=[...S.text].length;
 syncUI();syncEd();updButtons();
-new ResizeObserver(()=>{const first=!CW;resize();if(first)fit()}).observe(cv);
+new ResizeObserver(()=>{const first=!CW;resize();if(first)startView()}).observe(cv);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 setTool('brush');
