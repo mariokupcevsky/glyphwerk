@@ -20,7 +20,7 @@ async function flush(){
   saving=false}
 function flushNow(){if(dirty.size){clearTimeout(saveT);flush()}}
 addEventListener('pagehide',flushNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
-function setStatus(t){document.getElementById('status').textContent=t}
+function setStatus(t){const el=document.getElementById('status');el.textContent=t;el.title=tr(t)}
 /* Project files and stored data are untrusted: coerce every field to the type the app expects, so a damaged
    or hostile project can neither break the editor nor put markup into the inspector. */
 const toNum=(x,d=0)=>{const n=+x;return typeof x!=='object'&&Number.isFinite(n)?n:d},toStr=(x,d='')=>typeof x==='string'?x:d,

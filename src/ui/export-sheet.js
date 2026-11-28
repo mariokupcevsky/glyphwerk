@@ -40,7 +40,7 @@ function applyProject(o,m){const next=fromSerial(o),old=S,oldJ=JSON.stringify(se
   try{relayout();draw();renderInsp()}catch(e){S=old;MC.clear();ACC=null;active=v.active;caret=v.caret;relayout();draw();renderInsp();throw e}
   stashPrev(oldJ);S.t=Date.now();sel.clear();selStroke=null;openC=null;undoS.length=0;redoS.length=0;syncUI();
   dirty.add('meta');for(const ch of new Set([...allChars(),...Object.keys(S.glyphs)]))dirty.add('g:'+ch);
-  relayout();fit();renderInsp();schedule();changed(null);msg(m);document.getElementById('fileMsg').textContent=tr(m)}
+  relayout();startView();renderInsp();schedule();changed(null);msg(m);document.getElementById('fileMsg').textContent=tr(m)}
 fileIn.onchange=async()=>{const f=fileIn.files[0];if(!f)return;try{applyProject(JSON.parse(await f.text()),'Projekt geladen.')}catch(e){msg('Laden fehlgeschlagen: '+e.message)}fileIn.value=''};
 document.getElementById('bFile').onclick=()=>{document.getElementById('fileMsg').textContent='';document.getElementById('fBackupAge').textContent=backupNote();document.getElementById('fRestore').hidden=!prevProj;openSheet('sheetFile')};
 document.getElementById('fNew').onclick=e=>confirm2(e.currentTarget,()=>applyProject(JSON.parse(JSON.stringify(freshProject())),'Neue leere Schrift. Die vorherige lässt sich unter „Datei“ wiederherstellen.'));
